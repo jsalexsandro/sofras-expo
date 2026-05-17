@@ -3,11 +3,13 @@ import { Text, View, ScrollView, Pressable, StyleSheet } from "react-native";
 import { colors, fonts, spacing } from "@/constants/theme";
 import GroupSofras from "@/components/GroupSofras";
 import GroupSofrasCreate from "@/components/GroupSofrasCreate";
+import GroupSofrasView from "@/components/GroupSofrasView";
 import { loadGroups, saveGroup, removeGroup, type GroupCifraData } from "@/services/cifraStorage";
 
 export default function HomeTab() {
   const [groups, setGroups] = useState<GroupCifraData[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [viewGroupUuid, setViewGroupUuid] = useState<string | null>(null);
 
   useEffect(() => {
     loadGroups().then(setGroups);
@@ -42,6 +44,7 @@ export default function HomeTab() {
               title={group.title}
               subtitle={`${group.cifras.length} cifras`}
               groupUuid={group.groupUuid}
+              onPress={() => setViewGroupUuid(group.groupUuid)}
               onDelete={handleDeleteGroup}
             />
           ))
@@ -51,6 +54,11 @@ export default function HomeTab() {
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
         onCreate={handleCreate}
+      />
+      <GroupSofrasView
+        visible={!!viewGroupUuid}
+        groupUuid={viewGroupUuid ?? ""}
+        onClose={() => setViewGroupUuid(null)}
       />
     </View>
   );

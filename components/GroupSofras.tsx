@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text, View, StyleSheet } from "react-native";
+import { Text, View, Pressable, StyleSheet } from "react-native";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import GroupSofrasConfig from "./GroupSofrasConfig";
 import DropdownMenu from "./DropdownMenu";
@@ -8,18 +8,19 @@ interface GroupSofrasProps {
   title: string;
   subtitle: string;
   groupUuid: string;
+  onPress?: () => void;
   onDelete?: (groupUuid: string) => void;
 }
 
-export default function GroupSofras({ title, subtitle, groupUuid, onDelete }: GroupSofrasProps) {
+export default function GroupSofras({ title, subtitle, groupUuid, onPress, onDelete }: GroupSofrasProps) {
   const [menuVisible, setMenuVisible] = useState(false);
 
   return (
     <View style={styles.card}>
-      <View style={styles.info}>
+      <Pressable style={styles.info} onPress={onPress}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
-      </View>
+      </Pressable>
       <GroupSofrasConfig onPress={() => setMenuVisible(true)} />
 
       <DropdownMenu

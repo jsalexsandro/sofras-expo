@@ -98,8 +98,22 @@ export async function loadGroups(): Promise<GroupCifraData[]> {
 
 export async function saveGroup(group: GroupCifraData): Promise<void> {
   const groups = await readGroups();
-  groups.unshift(group);
+  const existing = groups.findIndex((g) => g.groupUuid === group.groupUuid);
+  if (existing !== -1) {
+    groups[existing] = group;
+  } else {
+    groups.unshift(group);
+  }
   await writeGroups(groups);
+}
+
+export async function addCifraToGroup(groupUuid: string, cifraId: string): Promise<void> {
+  const groups = await readGroups();
+  const group = groups.find((g) => g.groupUuid === groupUuid);
+  if (group && !group.cifras.includes(cifraId)) {
+    group.cifras.push(cifraId);
+    await writeGroups(groups);
+  }
 }
 
 export async function removeGroup(groupUuid: string): Promise<void> {

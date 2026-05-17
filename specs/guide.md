@@ -56,8 +56,9 @@
 
 5.6 GroupSofrasView
   - deve receber o group-uuid
-  - buscar esse group-uuid no storage e receber todas cifras da pasta
-  
+  - buscar esse group-uuid no storage e receber o uuid de todas as cifras da pasta
+  - tendo o uuid de todas as cifras, pesquisar cada cifra no Storage pelo uuid renderizar 
+  - renderizar um  <CardSofrasComponent title, tom, uuid ...{todos os metadados da cifra em [CifraDados]}/>
 
 6. Criação de Cifras:
   <header>
@@ -68,7 +69,7 @@
       // scrowlview
       // ler o StorageCifra [CifraDados]
       // para cada cifra em StorageCifra
-      // renderizae: <CardSofrasComponent title, tom, uuid ...{todos os metadados da cifra em [CifraDados]}/> // component principal da cifra
+      // renderizar: <CardSofrasComponent title, tom, uuid ...{todos os metadados da cifra em [CifraDados]}/> // component principal da cifra
 
   // para a pequisa de cifras: 
   - por padrão o input (search-cifras) vem vazio, por está vazio todas as cifras do CifraStorage estarão visieveis
@@ -124,6 +125,10 @@
     - o button ao selecionar deve abrir um dropdown menur com algumas funções:
     - deletar cifra: apagar a essa cifra do CifraStorage
     - editar cifra: Carregar o CreateSofrasComponent no modo edition
+    - adicionar cifra a pasta: 
+      - carega uma tela listando todas a pasta de cifra do storage de [PastaDados]
+      - deve um checkbox, a cada checkbox marcado salva essa cifra no campo: cifra de [PastaDados]
+      - se essa cifra ja estiver nessa pasta, esse checkbox ja deverá esta marcado
   - ao clicar deve abrir o MagicSofrasView
 ---
 

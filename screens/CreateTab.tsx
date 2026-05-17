@@ -11,6 +11,7 @@ import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import CreateSofrasComponent from "@/components/CreateSofrasComponent";
 import CardSofrasComponent from "@/components/CardSofrasComponent";
 import MagicSofrasView from "@/components/MagicSofrasView";
+import AddCifraToGroup from "@/components/AddCifraToGroup";
 import { loadCifras, saveCifra, removeCifra, updateCifra, type CifraData } from "@/services/cifraStorage";
 import { classifyTom, indexTom } from "@/services/tomTranspose";
 
@@ -28,6 +29,7 @@ export default function CreateTab() {
   const [modalVisible, setModalVisible] = useState(false);
   const [editingCifra, setEditingCifra] = useState<CifraData | null>(null);
   const [viewCifra, setViewCifra] = useState<CifraData | null>(null);
+  const [addToGroupId, setAddToGroupId] = useState<string | null>(null);
 
   useEffect(() => {
     loadCifras().then(setCifras);
@@ -52,6 +54,10 @@ export default function CreateTab() {
     const cifra = cifras.find((c) => c.id === id);
     if (cifra) setViewCifra(cifra);
   }, [cifras]);
+
+  const handleAddToGroup = useCallback((id: string) => {
+    setAddToGroupId(id);
+  }, []);
 
   const handleEdit = useCallback((id: string) => {
     const cifra = cifras.find((c) => c.id === id);
@@ -132,6 +138,7 @@ export default function CreateTab() {
             onPress={handleOpenView}
             onDelete={handleDelete}
             onEdit={handleEdit}
+            onAddToGroup={handleAddToGroup}
           />
         )}
       />
@@ -153,6 +160,12 @@ export default function CreateTab() {
         tomIndex={viewCifra?.tomIndex}
         onClose={() => setViewCifra(null)}
         onUpdateCifra={handleUpdateCifra}
+      />
+
+      <AddCifraToGroup
+        visible={!!addToGroupId}
+        cifraId={addToGroupId ?? ""}
+        onClose={() => setAddToGroupId(null)}
       />
     </View>
   );

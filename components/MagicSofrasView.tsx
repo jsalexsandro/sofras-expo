@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
+import { View, Text, Modal, ScrollView, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import HtmlCifra from "./HtmlCifra";
@@ -81,60 +81,55 @@ export default function MagicSofrasView({
     setScrollEnabled(true);
   };
 
-  if (!visible) return null;
-
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerInfo}>
-          <Text style={styles.title}>{title}</Text>
-        </View>
-        <View style={styles.headerRight}>
-          <View style={styles.transposeGroup}>
-            <Pressable style={styles.transposeBtn} onPress={() => handleTranspose(-1)}>
-              <Ionicons name="remove" size={18} color={colors.text} />
-            </Pressable>
-            <Text style={styles.transposeLabel}>{tom}</Text>
-            <Pressable style={styles.transposeBtn} onPress={() => handleTranspose(1)}>
-              <Ionicons name="add" size={18} color={colors.text} />
+    <Modal visible={visible} animationType="none" onRequestClose={onClose}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerInfo}>
+            <Text style={styles.title}>{title}</Text>
+          </View>
+          <View style={styles.headerRight}>
+            <View style={styles.transposeGroup}>
+              <Pressable style={styles.transposeBtn} onPress={() => handleTranspose(-1)}>
+                <Ionicons name="remove" size={18} color={colors.text} />
+              </Pressable>
+              <Text style={styles.transposeLabel}>{tom}</Text>
+              <Pressable style={styles.transposeBtn} onPress={() => handleTranspose(1)}>
+                <Ionicons name="add" size={18} color={colors.text} />
+              </Pressable>
+            </View>
+            <Pressable style={styles.closeButton} onPress={onClose}>
+              <Ionicons name="close" size={24} color={colors.textSecondary} />
             </Pressable>
           </View>
-          <Pressable style={styles.closeButton} onPress={onClose}>
-            <Ionicons name="close" size={24} color={colors.textSecondary} />
-          </Pressable>
         </View>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          scrollEnabled={scrollEnabled}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+        >
+          <View style={{ transform: [{ scale }] }}>
+            {contentHtml ? (
+              <HtmlCifra html={contentHtml} />
+            ) : (
+              <Text style={styles.content} selectable>
+                {content}
+              </Text>
+            )}
+          </View>
+        </ScrollView>
       </View>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        scrollEnabled={scrollEnabled}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-      >
-        <View style={{ transform: [{ scale }] }}>
-          {contentHtml ? (
-            <HtmlCifra html={contentHtml} />
-          ) : (
-            <Text style={styles.content} selectable>
-              {content}
-            </Text>
-          )}
-        </View>
-      </ScrollView>
-    </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    flex: 1,
     backgroundColor: colors.bg,
-    zIndex: 100,
   },
   header: {
     flexDirection: "row",

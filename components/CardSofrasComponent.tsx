@@ -11,9 +11,10 @@ export interface CardSofrasComponentProps {
   onPress?: (id: string) => void;
   onDelete?: (id: string) => void;
   onEdit?: (id: string) => void;
+  onAddToGroup?: (id: string) => void;
 }
 
-export default function CardSofrasComponent({ id, title, tom, onPress, onDelete, onEdit }: CardSofrasComponentProps) {
+export default function CardSofrasComponent({ id, title, tom, onPress, onDelete, onEdit, onAddToGroup }: CardSofrasComponentProps) {
   const [menuVisible, setMenuVisible] = useState(false);
 
   return (
@@ -30,6 +31,10 @@ export default function CardSofrasComponent({ id, title, tom, onPress, onDelete,
         visible={menuVisible}
         onClose={() => setMenuVisible(false)}
         items={[
+          {
+            label: "Adicionar cifra a pasta",
+            onPress: () => onAddToGroup?.(id),
+          },
           {
             label: "Editar cifra",
             onPress: () => onEdit?.(id),
