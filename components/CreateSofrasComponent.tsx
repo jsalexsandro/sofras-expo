@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Modal,
   View,
@@ -14,32 +14,58 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import ImportOutherSiteCifra, { type ImportedCifra } from "./ImportOutherSiteCifra";
+import { type CifraData } from "@/services/cifraStorage";
 
 interface CreateSofrasComponentProps {
   visible: boolean;
   onClose: () => void;
-  onSave: (title: string, tom: string, content: string, contentHtml?: string) => void;
+  onSave: (title: string, tom: string, content: string, contentHtml?: string, id?: string, tomIndex?: number, tomType?: string) => void;
+  editData?: CifraData;
 }
 
 export default function CreateSofrasComponent({
   visible,
   onClose,
   onSave,
+  editData,
 }: CreateSofrasComponentProps) {
+  const isEditing = !!editData;
   const [title, setTitle] = useState("");
   const [tom, setTom] = useState("");
   const [content, setContent] = useState("");
   const [contentHtml, setContentHtml] = useState("");
+  const [tomIndex, setTomIndex] = useState<number | null>(null);
+  const [tomType, setTomType] = useState<string | null>(null);
   const [importModalVisible, setImportModalVisible] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
+  useEffect(() => {
+    if (visible && editData) {
+      setTitle(editData.title);
+      setTom(editData.tom);
+      setContent(editData.content);
+      setContentHtml(editData.contentHtml ?? "");
+      setTomIndex(editData.tomIndex ?? null);
+      setTomType(editData.tomType ?? null);
+    } else if (!visible) {
+      setTitle("");
+      setTom("");
+      setContent("");
+      setContentHtml("");
+      setTomIndex(null);
+      setTomType(null);
+    }
+  }, [visible, editData]);
+
   const handleSave = () => {
     if (!title.trim()) return;
-    onSave(title.trim(), tom.trim(), content.trim(), contentHtml || undefined);
+    onSave(title.trim(), tom.trim(), content.trim(), contentHtml || undefined, editData?.id, tomIndex ?? undefined, tomType ?? undefined);
     setTitle("");
     setTom("");
     setContent("");
     setContentHtml("");
+    setTomIndex(null);
+    setTomType(null);
     onClose();
   };
 
@@ -48,6 +74,8 @@ export default function CreateSofrasComponent({
     setTom("");
     setContent("");
     setContentHtml("");
+    setTomIndex(null);
+    setTomType(null);
     onClose();
   };
 
@@ -56,6 +84,8 @@ export default function CreateSofrasComponent({
     setTom(data.tom);
     setContent(data.cifra);
     setContentHtml(data.cifraHtml);
+    setTomIndex(data.tomIndex);
+    setTomType(data.tomType);
   };
 
   return (
@@ -67,15 +97,17 @@ export default function CreateSofrasComponent({
             behavior={Platform.OS === "ios" ? "padding" : undefined}
           >
             <View style={styles.header}>
-              <Text style={styles.headerTitle}>Criar Cifra</Text>
+              <Text style={styles.headerTitle}>{isEditing ? "Editar Cifra" : "Criar Cifra"}</Text>
               <View style={styles.headerRight}>
-                <Pressable onPress={() => setImportModalVisible(true)}>
-                  <Ionicons
-                    name="download-outline"
-                    size={24}
-                    color={colors.primary}
-                  />
-                </Pressable>
+                {!isEditing && (
+                  <Pressable onPress={() => setImportModalVisible(true)}>
+                    <Ionicons
+                      name="download-outline"
+                      size={24}
+                      color={colors.primary}
+                    />
+                  </Pressable>
+                )}
                 <Pressable onPress={handleClose}>
                   <Ionicons name="close" size={26} color={colors.textSecondary} />
                 </Pressable>
@@ -112,7 +144,10 @@ export default function CreateSofrasComponent({
                 placeholder="Escreva a cifra aqui..."
                 placeholderTextColor={colors.textMuted}
                 value={content}
-                onChangeText={setContent}
+                onChangeText={(text) => {
+                  setContent(text);
+                  setContentHtml(text);
+                }}
                 multiline
                 textAlignVertical="top"
                 onContentSizeChange={() =>
@@ -132,7 +167,7 @@ export default function CreateSofrasComponent({
                   onPress={handleSave}
                   disabled={!title.trim()}
                 >
-                  <Text style={styles.saveText}>Adicionar cifra</Text>
+                  <Text style={styles.saveText}>{isEditing ? "Salvar alterações" : "Adicionar cifra"}</Text>
                 </Pressable>
               </View>
             </ScrollView>

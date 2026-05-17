@@ -11,7 +11,8 @@ import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import CreateSofrasComponent from "@/components/CreateSofrasComponent";
 import CardSofrasComponent from "@/components/CardSofrasComponent";
 import MagicSofrasView from "@/components/MagicSofrasView";
-import { loadCifras, saveCifra, removeCifra, type CifraData } from "@/services/cifraStorage";
+import { loadCifras, saveCifra, removeCifra, updateCifra, type CifraData } from "@/services/cifraStorage";
+import { classifyTom, indexTom } from "@/services/tomTranspose";
 
 function uuid(): string {
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
@@ -25,6 +26,7 @@ export default function CreateTab() {
   const [search, setSearch] = useState("");
   const [cifras, setCifras] = useState<CifraData[]>([]);
   const [modalVisible, setModalVisible] = useState(false);
+  const [editingCifra, setEditingCifra] = useState<CifraData | null>(null);
   const [viewCifra, setViewCifra] = useState<CifraData | null>(null);
 
   useEffect(() => {
@@ -51,16 +53,43 @@ export default function CreateTab() {
     if (cifra) setViewCifra(cifra);
   }, [cifras]);
 
-  const handleSave = useCallback(async (title: string, tom: string, content: string, contentHtml?: string) => {
-    const newCifra: CifraData = {
-      id: uuid(),
-      title,
-      tom,
-      content,
-      contentHtml,
-    };
-    setCifras((prev) => [newCifra, ...prev]);
-    await saveCifra(newCifra);
+  const handleEdit = useCallback((id: string) => {
+    const cifra = cifras.find((c) => c.id === id);
+    if (cifra) {
+      setEditingCifra(cifra);
+      setModalVisible(true);
+    }
+  }, [cifras]);
+
+  const handleSave = useCallback(async (title: string, tom: string, content: string, contentHtml?: string, id?: string, tomIndex?: number, tomType?: string) => {
+    if (id) {
+      const updated: CifraData = { id, title, tom, tomIndex, tomType: tomType as "maior" | "menor" | undefined, content, contentHtml };
+      setCifras((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      await updateCifra(updated);
+    } else {
+      const newCifra: CifraData = {
+        id: uuid(),
+        title,
+        tom,
+        tomIndex: tomIndex ?? indexTom(tom),
+        tomType: (tomType ?? classifyTom(tom)) as "maior" | "menor",
+        content,
+        contentHtml,
+      };
+      setCifras((prev) => [newCifra, ...prev]);
+      await saveCifra(newCifra);
+    }
+  }, []);
+
+  const handleCloseModal = useCallback(() => {
+    setModalVisible(false);
+    setEditingCifra(null);
+  }, []);
+
+  const handleUpdateCifra = useCallback(async (updated: CifraData) => {
+    setCifras((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    setViewCifra(updated);
+    await updateCifra(updated);
   }, []);
 
   return (
@@ -102,23 +131,28 @@ export default function CreateTab() {
             content={item.content}
             onPress={handleOpenView}
             onDelete={handleDelete}
+            onEdit={handleEdit}
           />
         )}
       />
 
       <CreateSofrasComponent
         visible={modalVisible}
-        onClose={() => setModalVisible(false)}
+        onClose={handleCloseModal}
         onSave={handleSave}
+        editData={editingCifra ?? undefined}
       />
 
       <MagicSofrasView
         visible={!!viewCifra}
+        id={viewCifra?.id ?? ""}
         title={viewCifra?.title ?? ""}
         tom={viewCifra?.tom ?? ""}
         content={viewCifra?.content ?? ""}
         contentHtml={viewCifra?.contentHtml}
+        tomIndex={viewCifra?.tomIndex}
         onClose={() => setViewCifra(null)}
+        onUpdateCifra={handleUpdateCifra}
       />
     </View>
   );

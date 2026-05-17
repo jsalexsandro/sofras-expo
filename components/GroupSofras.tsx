@@ -1,20 +1,38 @@
+import { useState } from "react";
 import { Text, View, StyleSheet } from "react-native";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import GroupSofrasConfig from "./GroupSofrasConfig";
+import DropdownMenu from "./DropdownMenu";
 
 interface GroupSofrasProps {
   title: string;
   subtitle: string;
+  groupUuid: string;
+  onDelete?: (groupUuid: string) => void;
 }
 
-export default function GroupSofras({ title, subtitle }: GroupSofrasProps) {
+export default function GroupSofras({ title, subtitle, groupUuid, onDelete }: GroupSofrasProps) {
+  const [menuVisible, setMenuVisible] = useState(false);
+
   return (
     <View style={styles.card}>
       <View style={styles.info}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
       </View>
-      <GroupSofrasConfig />
+      <GroupSofrasConfig onPress={() => setMenuVisible(true)} />
+
+      <DropdownMenu
+        visible={menuVisible}
+        onClose={() => setMenuVisible(false)}
+        items={[
+          {
+            label: "Excluir pasta",
+            destructive: true,
+            onPress: () => onDelete?.(groupUuid),
+          },
+        ]}
+      />
     </View>
   );
 }

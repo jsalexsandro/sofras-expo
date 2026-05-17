@@ -22,21 +22,43 @@
         Suas Pastas:
       </h1>
       <button> // Esse button deve ficar alinhado com o h1, flex, com um justify-between
-      </button> // esse bu
+      </button> // conectar ao group sofras create
   - </header> 
   - <section>
       // scrowl view
       // um component chamado GroupSofras, para cada pasta de cifras teremos um component desse
+      // cada GroupSofras deve receber o group-uuid, veja [Pasta Storage]
   - </section>
       
 5. O GroupSofras:
+  - O group sofras recebe uma props a group-uuid que vem repasada internamente
   1. Um component, que ocupara o maximo da tela
   2. Deve ter um borda, mesma cor da Ui tradicional
   3. Dentro deve ter um subcomponent com: title e subscription. 
   4. assim deve ficar:
     subcomponent | <button> 
     // esse button ficará alinhado chame ele de GroupSofrasConfig
+    // ao clicar deve abrir um dropdown menu com algun bottoes
+      1. Excluir pasta -> excluir a pasta de cifra do storage, use o group-uuid para encontar no storage e excluir
   
+  - Ao clicar deve abrir o GroupSofrasView 
+  -> repassar o group-uuid para o GroupSofrasView 
+
+5.5 GroupSofrasCreate: 
+  - uma nova tela
+  - input, titulo da pasta de cifra
+  - botão: criar pasta de cifras
+
+  ao clicar no botão ele deve adicionar no storage veja o [Pasta dados]
+    * title: (Titulo do Grupo de Cifras)
+    * group-uuid: uuid do grupo de cifras
+    * cifras: [] por enquanto vazio
+
+5.6 GroupSofrasView
+  - deve receber o group-uuid
+  - buscar esse group-uuid no storage e receber todas cifras da pasta
+  
+
 6. Criação de Cifras:
   <header>
       <input id: search-cifras > // para pesquisa de cifras
@@ -73,11 +95,13 @@
     - além de devolver a cifra na tela, a api também deve o nome da cifra para CifraNameID, e o tom para [TomID]
     - para a cifra, usar o campo: cotent_html, a cifra com formatações
 
-  . A criação da cifra:
+  . A criação da cifra: 
   - dados: 
     * CifraNameID (Title da Cifra)
     * TomID (Tom da cifras)
     * CifraTextArea (a cifra em si)
+    * TypeTom -> [MecanimosDeTom]
+    * TomIndex
     * uuid -> criar um uuid para cifra
 
   Esses são são os dados das cifra
@@ -91,7 +115,7 @@
     * CifraNameID (Title da Cifra)
     * TomID (Tom da cifras)
     * CifraTextArea (a cifra em si)
-    * 
+    
   * Ao inves de salvar a cifra pela primeira vez no StorageCifra, ele vai Salvar as mundanças.
 
 8. CardSofrasComponent
@@ -105,13 +129,34 @@
 
 9. MagicSofrasView (Um dos components)
   - uma nova tela que deve ocupar a tela 100%
-  - <header>h1: title | button: fechar essa tela voltando para a anterior</header>
-  - main: conteudo da cifra:
+  - <header>
+      h1: title | button: fechar essa tela voltando para a anterior
+      subcomponent:
+      - dois botões e uma label
+      <button>: -
+      <label>: #TomID
+      <button>: +
+
+  usar os algoritmos de ChordTransposeAlgorithm
+  Quando o usario mudar os tons, dele deve editar o storage:
+  campos a serem mudados no stoarge: [CifraDados]
+    * TomID -> O novo tom da cifra
+    * CifraTextArea (o content da cifra com os novos tom)
+    * TomIndex -> o novo tom index 
+  a cada clique nos btns (-, +) ele vai fazer sua função.
+  use o uuid para fazer a mundança no storage
+
+  </header>
+  - <main>
+    - conteudo da cifra
+    - zoom, com o efeio pinça ele da scroll zoom, alem de permitir puxar para um lado e outro
 
   dados que essa tela deve receber:
   * CifraNameID (Title da Cifra)
   * TomID (Tom da cifras)
   * CifraTextArea (a cifra em si)
+  * TomIndex // tom principal
+  * uuid
 
 ---
 ### InfaBasica:'
@@ -127,8 +172,6 @@
         "artist": string
         "song":  string // nome da cifra
         "tom": [A-Ab] // A, A#, B, C...Ab 
-        "tom_index": 7, // posição do tom, [A-Ab][0, 11]
-        "tom_type": "maior" | "menor" // tom maior ou menor?
         "content": cifra completa sem formatações.
         "content_html": cifra completa, mas as formatações em html, acordes como <b><b>
       };
@@ -141,6 +184,28 @@
       * CifraNameID (Title da Cifra)
       * TomID (Tom da cifras)
       * CifraTextArea (a cifra em si)
+      * TomIndex (Classificação do Tom em Index)
+      * TomType: "maior" | "menor"
       * uuid -> criar um uuid para cifra
-    
+  
+  2. GroupCifraStorage: [PastaDados]
+    Campos:
+      * title: (Titulo do Grupo de Cifras)
+      * group-uuid: uuid do grupo de cifras
+      * cifras: [] referênciar cada 'uuid' do campo de cifra storages
+
+
+3. TomTranspose: [MecanimosDeTom]
+  1. ClassificadorDeTom // TypeTom
+    - Veja se a segunda/teceira letra do tom é um 'm'
+    - caso seja é menor. 'Am' -> menor, 'Dm' -> menor, A#m  -> menor, D# -> maior
+  2. IndexClassification // TomIndex
+    A - Ab (Sendo 0, 11) // os index [A, Bb, B, C, Db, D, Eb, E, F, F#, G, Ab]
+    Também deve funcionar para tons menores.
+  
+   3. ChordTransposeAlgorithm // Transposição
+     - transposeTom(tom, semitons): desloca o tom base no array cromático [+-semitons % 12], preservando menor/maior
+     - transposeChord(acorde, semitons): extrai a raiz do acorde (ex: "C#" de "C#m7"), translada no array cromático, mantém o modificador ("m7")
+     - transposeContent(texto, semitons): para texto plano, divide em linhas > tokens, testa cada token contra o padrão /^[A-G][#b]?(m|dim|aug|°|+|[2-9]|1[13]|sus[24]?|add[249]?|maj[79]?|6|9|11|13)?(\/[A-G][#b]?)?$/ se casa → transpoe o token
+     - transposeContentHtml(html, semitons): para HTML, substitui <b>acorde</b> > transpõe o acorde dentro da tag
 ---

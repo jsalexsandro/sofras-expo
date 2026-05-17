@@ -1,32 +1,57 @@
+import { useState, useEffect, useCallback } from "react";
 import { Text, View, ScrollView, Pressable, StyleSheet } from "react-native";
 import { colors, fonts, spacing } from "@/constants/theme";
 import GroupSofras from "@/components/GroupSofras";
-
-const folders = [
-  { title: "Rock Nacional", subtitle: "12 cifras" },
-  { title: "MPB", subtitle: "8 cifras" },
-  { title: "Internacionais", subtitle: "5 cifras" },
-  { title: "Sertanejo", subtitle: "15 cifras" },
-];
+import GroupSofrasCreate from "@/components/GroupSofrasCreate";
+import { loadGroups, saveGroup, removeGroup, type GroupCifraData } from "@/services/cifraStorage";
 
 export default function HomeTab() {
+  const [groups, setGroups] = useState<GroupCifraData[]>([]);
+  const [modalVisible, setModalVisible] = useState(false);
+
+  useEffect(() => {
+    loadGroups().then(setGroups);
+  }, []);
+
+  const handleCreate = useCallback(async (title: string, groupUuid: string) => {
+    const newGroup: GroupCifraData = { title, groupUuid, cifras: [] };
+    setGroups((prev) => [newGroup, ...prev]);
+    await saveGroup(newGroup);
+  }, []);
+
+  const handleDeleteGroup = useCallback(async (groupUuid: string) => {
+    setGroups((prev) => prev.filter((g) => g.groupUuid !== groupUuid));
+    await removeGroup(groupUuid);
+  }, []);
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.h1}>Suas Pastas:</Text>
-        <Pressable style={styles.addButton}>
+        <Pressable style={styles.addButton} onPress={() => setModalVisible(true)}>
           <Text style={styles.addIcon}>+</Text>
         </Pressable>
       </View>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-        {folders.map((folder, index) => (
-          <GroupSofras
-            key={index}
-            title={folder.title}
-            subtitle={folder.subtitle}
-          />
-        ))}
+        {groups.length === 0 ? (
+          <Text style={styles.emptyText}>Nenhuma pasta ainda. Toque em + para criar.</Text>
+        ) : (
+          groups.map((group) => (
+            <GroupSofras
+              key={group.groupUuid}
+              title={group.title}
+              subtitle={`${group.cifras.length} cifras`}
+              groupUuid={group.groupUuid}
+              onDelete={handleDeleteGroup}
+            />
+          ))
+        )}
       </ScrollView>
+      <GroupSofrasCreate
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onCreate={handleCreate}
+      />
     </View>
   );
 }
@@ -68,5 +93,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
+  },
+  emptyText: {
+    color: colors.textMuted,
+    fontSize: fonts.size.md,
+    textAlign: "center",
+    paddingVertical: spacing.xxl,
   },
 });

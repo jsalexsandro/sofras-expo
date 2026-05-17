@@ -16,6 +16,8 @@ export interface ImportedCifra {
   cifraHtml: string;
   song: string;
   tom: string;
+  tomIndex: number | null;
+  tomType: string | null;
 }
 
 interface ImportOutherSiteCifraProps {
@@ -45,6 +47,8 @@ export default function ImportOutherSiteCifra({
         cifraHtml: data.content_html,
         song: data.song,
         tom: data.tom,
+        tomIndex: data.tom_index,
+        tomType: data.tom_type,
       });
       setUrl("");
       onClose();
