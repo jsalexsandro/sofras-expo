@@ -223,6 +223,7 @@ export default function GroupSofrasView({
                     title={item.title}
                     tom={item.tom ?? ""}
                     content={item.content}
+                    imageUri={item.imageUri}
                     onPress={handleOpenView}
                     onDelete={handleDeleteCifra}
                     modo="pasta"
@@ -243,6 +244,7 @@ export default function GroupSofrasView({
         tom={viewCifra?.tom ?? ""}
         content={viewCifra?.content ?? ""}
         contentHtml={viewCifra?.contentHtml}
+        imageUri={viewCifra?.imageUri}
         tomIndex={viewCifra?.tomIndex}
         onClose={() => setViewCifra(null)}
         onUpdateCifra={handleUpdateCifra}

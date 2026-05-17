@@ -12,7 +12,7 @@ import CreateSofrasComponent from "@/components/CreateSofrasComponent";
 import CardSofrasComponent from "@/components/CardSofrasComponent";
 import MagicSofrasView from "@/components/MagicSofrasView";
 import AddCifraToGroup from "@/components/AddCifraToGroup";
-import { loadCifras, saveCifra, removeCifra, updateCifra, type CifraData } from "@/services/cifraStorage";
+import { loadCifras, saveCifra, removeCifra, updateCifra, saveImage, type CifraData } from "@/services/cifraStorage";
 import { classifyTom, indexTom } from "@/services/tomTranspose";
 
 function uuid(): string {
@@ -67,14 +67,17 @@ export default function CreateTab() {
     }
   }, [cifras]);
 
-  const handleSave = useCallback(async (title: string, tom: string, content: string, contentHtml?: string, id?: string, tomIndex?: number, tomType?: string, isImported?: boolean, urlImported?: string) => {
+  const handleSave = useCallback(async (title: string, tom: string, content: string, contentHtml?: string, id?: string, tomIndex?: number, tomType?: string, isImported?: boolean, urlImported?: string, imageUri?: string) => {
     if (id) {
-      const updated: CifraData = { id, title, tom, tomIndex, tomType: tomType as "maior" | "menor" | undefined, content, contentHtml, isImported, urlImported };
+      const finalImageUri = imageUri ? await saveImage(id, imageUri) : undefined;
+      const updated: CifraData = { id, title, tom, tomIndex, tomType: tomType as "maior" | "menor" | undefined, content, contentHtml, isImported, urlImported, imageUri: finalImageUri };
       setCifras((prev) => prev.map((c) => (c.id === id ? updated : c)));
       await updateCifra(updated);
     } else {
+      const newId = uuid();
+      const finalImageUri = imageUri ? await saveImage(newId, imageUri) : undefined;
       const newCifra: CifraData = {
-        id: uuid(),
+        id: newId,
         title,
         tom,
         tomIndex: tomIndex ?? indexTom(tom),
@@ -83,6 +86,7 @@ export default function CreateTab() {
         contentHtml,
         isImported,
         urlImported,
+        imageUri: finalImageUri,
       };
       setCifras((prev) => [newCifra, ...prev]);
       await saveCifra(newCifra);
@@ -137,6 +141,7 @@ export default function CreateTab() {
             title={item.title}
             tom={item.tom}
             content={item.content}
+            imageUri={item.imageUri}
             onPress={handleOpenView}
             onDelete={handleDelete}
             onEdit={handleEdit}
@@ -159,6 +164,7 @@ export default function CreateTab() {
         tom={viewCifra?.tom ?? ""}
         content={viewCifra?.content ?? ""}
         contentHtml={viewCifra?.contentHtml}
+        imageUri={viewCifra?.imageUri}
         tomIndex={viewCifra?.tomIndex}
         onClose={() => setViewCifra(null)}
         onUpdateCifra={handleUpdateCifra}

@@ -1,4 +1,5 @@
-import { Modal, View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
+import { useState, useEffect } from "react";
+import { Modal, View, Text, ScrollView, Pressable, Image, StyleSheet, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import HtmlCifra from "./HtmlCifra";
@@ -15,6 +16,25 @@ export default function MagicPlaySofras({
   cifras,
   onClose,
 }: MagicPlaySofrasProps) {
+  const [imgSizes, setImgSizes] = useState<Record<string, { width: number; height: number }>>({});
+  const { width: screenWidth } = useWindowDimensions();
+
+  useEffect(() => {
+    const sizes: Record<string, { width: number; height: number }> = {};
+    let pending = 0;
+    for (const c of cifras) {
+      if (c.imageUri) {
+        pending++;
+        Image.getSize(c.imageUri, (w, h) => {
+          sizes[c.id] = { width: w, height: h };
+          pending--;
+          if (pending === 0) setImgSizes({ ...sizes });
+        });
+      }
+    }
+    if (pending === 0) setImgSizes(sizes);
+  }, [cifras]);
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.container}>
@@ -29,21 +49,35 @@ export default function MagicPlaySofras({
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
         >
-          {cifras.map((cifra, index) => (
-            <View key={cifra.id}>
-              <Text style={styles.cifraTitle}>{cifra.title}</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
-                {cifra.contentHtml ? (
-                  <HtmlCifra html={cifra.contentHtml} />
-                ) : (
-                  <Text style={styles.content} selectable>
-                    {cifra.content}
-                  </Text>
+          {cifras.map((cifra, index) => {
+            const size = cifra.imageUri && imgSizes[cifra.id];
+            const maxW = screenWidth - spacing.md * 2;
+            const imgStyle = size
+              ? { width: Math.min(size.width, maxW), height: (Math.min(size.width, maxW) / size.width) * size.height }
+              : null;
+
+            return (
+              <View key={cifra.id}>
+                <Text style={styles.cifraTitle}>{cifra.title}</Text>
+                {cifra.imageUri && (
+                  <Image
+                    source={{ uri: cifra.imageUri }}
+                    style={[styles.playImage, imgStyle ?? { width: maxW, height: 200 }]}
+                  />
                 )}
-              </ScrollView>
-              {index < cifras.length - 1 && <View style={styles.separator} />}
-            </View>
-          ))}
+                <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
+                  {cifra.contentHtml ? (
+                    <HtmlCifra html={cifra.contentHtml} />
+                  ) : (
+                    <Text style={styles.content} selectable>
+                      {cifra.content}
+                    </Text>
+                  )}
+                </ScrollView>
+                {index < cifras.length - 1 && <View style={styles.separator} />}
+              </View>
+            );
+          })}
         </ScrollView>
       </View>
     </Modal>
@@ -89,6 +123,11 @@ const styles = StyleSheet.create({
     fontWeight: fonts.weight.bold,
     color: colors.primary,
     marginBottom: spacing.sm,
+  },
+  playImage: {
+    borderRadius: borderRadius.md,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.surfaceLight,
   },
   content: {
     fontSize: fonts.size.md,

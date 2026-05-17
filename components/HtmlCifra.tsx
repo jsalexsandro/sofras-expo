@@ -3,6 +3,7 @@ import { colors, fonts } from "@/constants/theme";
 
 interface HtmlCifraProps {
   html: string;
+  fontSize?: number;
 }
 
 function parseHtmlToSegments(html: string): { text: string; isChord: boolean }[] {
@@ -23,11 +24,13 @@ function parseHtmlToSegments(html: string): { text: string; isChord: boolean }[]
   return segments;
 }
 
-export default function HtmlCifra({ html }: HtmlCifraProps) {
+export default function HtmlCifra({ html, fontSize }: HtmlCifraProps) {
   const segments = parseHtmlToSegments(html);
+  const fs = fontSize ?? fonts.size.md;
+  const lh = Math.round(fs * 1.5);
 
   return (
-    <Text style={styles.base} selectable>
+    <Text style={[styles.base, { fontSize: fs, lineHeight: lh }]} selectable>
       {segments.map((seg, i) =>
         seg.isChord ? (
           <Text key={i} style={styles.chord}>
@@ -43,11 +46,8 @@ export default function HtmlCifra({ html }: HtmlCifraProps) {
 
 const styles = StyleSheet.create({
   base: {
-    fontSize: fonts.size.md,
     color: colors.text,
-    lineHeight: 24,
     fontFamily: "monospace",
-    flexWrap: "nowrap",
   },
   chord: {
     color: colors.primary,

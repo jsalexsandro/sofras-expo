@@ -9,6 +9,7 @@ export interface CifraData {
   tomType?: "maior" | "menor";
   content: string;
   contentHtml?: string;
+  imageUri?: string;
   isImported?: boolean;
   urlImported?: string;
 }
@@ -49,16 +50,49 @@ export async function saveCifra(cifra: CifraData): Promise<void> {
   await writeCifras(cifras);
 }
 
+const IMAGES_DIR = FileSystem.documentDirectory + "images/";
+
+async function ensureImagesDir(): Promise<void> {
+  const info = await FileSystem.getInfoAsync(IMAGES_DIR);
+  if (!info.exists) {
+    await FileSystem.makeDirectoryAsync(IMAGES_DIR, { intermediates: true });
+  }
+}
+
+export async function saveImage(cifraId: string, sourceUri: string): Promise<string> {
+  if (isWeb) return sourceUri;
+  await ensureImagesDir();
+  const dest = IMAGES_DIR + cifraId + ".jpg";
+  await FileSystem.copyAsync({ from: sourceUri, to: dest });
+  return dest;
+}
+
+export async function deleteImage(cifraId: string): Promise<void> {
+  if (isWeb) return;
+  try {
+    const path = IMAGES_DIR + cifraId + ".jpg";
+    const info = await FileSystem.getInfoAsync(path);
+    if (info.exists) {
+      await FileSystem.deleteAsync(path);
+    }
+  } catch {}
+}
+
 export async function removeCifra(id: string): Promise<void> {
   const cifras = await readCifras();
   const filtered = cifras.filter((c) => c.id !== id);
   await writeCifras(filtered);
+  await deleteImage(id);
 }
 
 export async function updateCifra(cifra: CifraData): Promise<void> {
   const cifras = await readCifras();
   const index = cifras.findIndex((c) => c.id === cifra.id);
   if (index !== -1) {
+    const old = cifras[index];
+    if (old.imageUri && old.imageUri !== cifra.imageUri) {
+      await deleteImage(cifra.id);
+    }
     cifras[index] = cifra;
     await writeCifras(cifras);
   }

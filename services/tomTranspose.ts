@@ -1,15 +1,11 @@
-const CHROMATIC = ["A", "Bb", "B", "C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab"];
+const CHROMATIC = ["A", "Bb", "B", "C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#"];
 
 const NOTE_ALIASES: Record<string, string> = {
   "A#": "Bb",
-  "C#": "Db",
+  "Db": "C#",
   "D#": "Eb",
-  "G#": "Ab",
-  Db: "Db",
-  Eb: "Eb",
-  Gb: "F#",
-  Ab: "Ab",
-  Bb: "Bb",
+  "Gb": "F#",
+  "Ab": "G#",
 };
 
 export function classifyTom(tom: string): "maior" | "menor" {

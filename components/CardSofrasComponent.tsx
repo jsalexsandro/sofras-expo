@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Text, View, Pressable, StyleSheet } from "react-native";
+import { Text, View, Pressable, Image, StyleSheet } from "react-native";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import DropdownMenu from "./DropdownMenu";
 
@@ -8,6 +8,7 @@ export interface CardSofrasComponentProps {
   title: string;
   tom: string;
   content: string;
+  imageUri?: string;
   onPress?: (id: string) => void;
   onDelete?: (id: string) => void;
   onEdit?: (id: string) => void;
@@ -17,12 +18,15 @@ export interface CardSofrasComponentProps {
   onRemoveFromGroup?: (cifraId: string, groupUuid: string) => void;
 }
 
-export default function CardSofrasComponent({ id, title, tom, onPress, onDelete, onEdit, onAddToGroup, modo, groupUuid, onRemoveFromGroup }: CardSofrasComponentProps) {
+export default function CardSofrasComponent({ id, title, tom, content, imageUri, onPress, onDelete, onEdit, onAddToGroup, modo, groupUuid, onRemoveFromGroup }: CardSofrasComponentProps) {
   const [menuVisible, setMenuVisible] = useState(false);
   const isPasta = modo === "pasta";
 
   return (
     <View style={styles.card}>
+      {imageUri && (
+        <Image source={{ uri: imageUri }} style={styles.thumbnail} />
+      )}
       <Pressable style={styles.body} onPress={() => onPress?.(id)}>
         <Text style={styles.title} numberOfLines={1}>{title}</Text>
         {tom ? <Text style={styles.tom}>{tom}</Text> : null}
@@ -76,6 +80,13 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.md,
     marginHorizontal: spacing.md,
     marginBottom: spacing.sm,
+  },
+  thumbnail: {
+    width: 40,
+    height: 40,
+    borderRadius: 6,
+    marginRight: spacing.sm,
+    backgroundColor: colors.surfaceLight,
   },
   body: {
     flex: 1,

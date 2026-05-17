@@ -20,14 +20,25 @@ export default function GroupSofras({ title, subtitle, groupUuid, onPress, onDel
   const handleShare = async () => {
     setSharing(true);
     try {
-      const data = await shareGroup(groupUuid);
-      const fullUrl = `https://sofras-api-next.vercel.app${data.sharedLink}`;
+      const { response, hasImages, excludedCount } = await shareGroup(groupUuid);
+      if (hasImages) {
+        const imgMsg =
+          excludedCount === 1
+            ? "1 cifra com imagem foi excluída do compartilhamento."
+            : `${excludedCount} cifras com imagens foram excluídas do compartilhamento.`;
+        Alert.alert("Aviso", imgMsg);
+      }
+      const fullUrl = `https://sofras-api-next.vercel.app${response.sharedLink}`;
       await Share.share({
         message: fullUrl,
         title: `Compartilhar pasta: ${title}`,
       });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro ao compartilhar pasta";
+      const axiosErr = err as { response?: { data?: unknown }; message?: string };
+      let msg = axiosErr.message ?? "Erro ao compartilhar pasta";
+      if (axiosErr.response?.data) {
+        msg += "\n\n" + JSON.stringify(axiosErr.response.data, null, 2);
+      }
       Alert.alert("Erro", msg);
     } finally {
       setSharing(false);

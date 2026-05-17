@@ -59,8 +59,10 @@
           - Veja o sistema [CompartilharPasta]
           - Aqui ja temos o 'group-id' da pasta, esse group-id faz referencia no storage [PastaDados]
           - dentro do storage [PastaDados] temos os campos 'cifras' um array coms varios 'uuid' esses uuids fazem referencias as cifras que estão em [CifraDados]
+        - 
 
-      apos ter todas as cifras, so passa o objeto no campo 'box' conforme descrito em SharePack: [CompartilharPasta]
+      obs: dentro das cifras capturadas se algum cifra da [PastaDados] tiver a flag 'imageUri' significa que é uma cifra de imagem e não poderá ser compartilhada, então essa cifra não sera passada no box, conforme abaixo:
+      - apos ter todas as cifras, so passa o objeto no campo 'box' conforme descrito em SharePack: [CompartilharPasta]
         
   
   - Ao clicar deve abrir o GroupSofrasView 
@@ -104,6 +106,7 @@
   O que serão renderizados:
     title: titulo da cifra
     content: conteúdo da cifra 
+    imageUri: se presente, exibe a imagem da cifra (mesmo cálculo de tamanho original do MagicSofrasView)
   A separação de uma cifra para outra será um uma border-line e um bom padding
 
 6. Criação de Cifras:
@@ -131,6 +134,14 @@
   - abaixo um text-area: Onde serão escritas as cifras (TextArea -> CifraTextArea [ID])
   - abaixo um button: Dois button (Adicionar cifra, cancelar)
   
+  - Image Picker (ícone de imagem ao lado do título):
+    - Abre a galeria com expo-image-picker, usando `legacy: true` para evitar crash no Android PhotoPicker
+    - Requer permissão de acesso à mídia
+    - A imagem é exibida em preview abaixo do textarea, com botão X para remover
+    - O preview calcula tamanho original via `Image.getSize()` e ajusta à largura da tela mantendo proporção
+    - Ao salvar, a imagem é copiada para `FileSystem.documentDirectory + "images/{cifraId}.jpg"` e o caminho é salvo em `imageUri`
+    - Modo edição carrega a imagem existente e permite trocar/remover
+
   - ImportOutherSiteCifra:
     - Uma nova tela
     - um text: importar do cifra club
@@ -191,6 +202,9 @@
       encontra pasta no storage pelo "group-uuid"
       e remover dessa pasta o uuid do CardSofrasComponent Atual
 
+  - Se a cifra tiver `imageUri`, exibe uma thumbnail de 40×40 à esquerda do título
+  - A thumbnail usa `<Image source={{ uri: imageUri }}>` diretamente (caminho local do FileSystem)
+
   Esse card deve ter dois modos, o modo 'natural' e "pasta"
   - ao clicar deve abrir o MagicSofrasView
   
@@ -220,12 +234,30 @@
     - conteudo da cifra
     - zoom, com o efeio pinça ele da scroll zoom, alem de permitir puxar para um lado e outro
 
+  - Se a cifra tiver `imageUri`, exibe a imagem acima do conteúdo:
+    - Usa `Image.getSize()` para obter as dimensões originais
+    - Exibe no tamanho original, limitado à largura da tela (com padding), mantendo proporção
+    - A imagem tem `borderRadius` e fundo `surfaceLight` enquanto carrega
+
+  - Sistema de Zoom (pinch gesture + botões +/-):
+    - Pinça com dois dedos para zoom in/out (via `Gesture.Pinch()` do gesture-handler)
+    - Dois botões com ícone de texto (tamanhos diferentes) e label percentual
+    - zoomIn: scale *= 1.25 (máx 3.0)
+    - zoomOut: scale /= 1.25 (mín 0.5)
+    - O zoom NÃO usa `transform: scale` — em vez disso, escala a `fontSize` do texto e as dimensões da imagem
+    - `scaledFontSize = Math.round(fonts.size.md * scale)` — aplicado dinamicamente ao `<Text>` ou `<HtmlCifra>`
+    - `HtmlCifra` aceita prop `fontSize?: number` que define o `fontSize` e `lineHeight` do texto base
+    - Dimensões da imagem: `width * scale, height * scale` com base no tamanho original (`Image.getSize`)
+    - O padding fixo fica no `scrollContent` (FORA do zoom), mantendo espaçamento consistente
+    - ScrollViews (vertical + horizontal) funcionam corretamente porque o layout reflete o tamanho real do conteúdo
+
   dados que essa tela deve receber:
   * CifraNameID (Title da Cifra)
   * TomID (Tom da cifras)
   * CifraTextArea (a cifra em si)
   * TomIndex // tom principal
   * uuid
+  * imageUri?: string // caminho da imagem local
 
 ---
 ### InfaBasica:'
@@ -248,7 +280,7 @@
 
 2. Storage
   Teremos dois storages: [CifraDados]
-  1. CifraStorage:
+   1. CifraStorage:
     Campos:
       * CifraNameID (Title da Cifra)
       * TomID (Tom da cifras)
@@ -258,6 +290,7 @@
       * uuid -> criar um uuid para cifra
       * isImported = true | false
       * urlImported: string // url do cifra club
+      * imageUri?: string // caminho local para imagem da cifra, ver [SistemaDeImagens]
   
   2. GroupCifraStorage: [PastaDados]
     Campos:
@@ -265,6 +298,13 @@
       * group-uuid: uuid do grupo de cifras
       * cifras: [] referênciar cada 'uuid' do campo de cifra storages
 
+
+  ### Imagens no compartilhamento:
+  - Cifras com `imageUri` são **excluídas** do payload `box` e também do array `cifras` (IDs)
+  - `shareGroup.ts` filtra: `idsComImagem` (excluídas) vs `idsSemImagem` (enviadas)
+  - Retorna `hasImages: boolean` e `excludedCount: number` para o frontend
+  - `GroupSofras.tsx` exibe Alert: "1 cifra com imagem foi excluída do compartilhamento." (ou plural)
+  - O compartilhamento prossegue normalmente com as cifras restantes
 
 3. SharePack: [CompartilharPasta]
   O Sitema de Share
@@ -326,17 +366,55 @@
   }
 ```
 
-5. TomTranspose: [MecanimosDeTom]
-  1. ClassificadorDeTom // TypeTom
-    - Veja se a segunda/teceira letra do tom é um 'm'
-    - caso seja é menor. 'Am' -> menor, 'Dm' -> menor, A#m  -> menor, D# -> maior
-  2. IndexClassification // TomIndex
-    A - Ab (Sendo 0, 11) // os index [A, Bb, B, C, Db, D, Eb, E, F, F#, G, Ab]
-    Também deve funcionar para tons menores.
-  
-   3. ChordTransposeAlgorithm // Transposição
-     - transposeTom(tom, semitons): desloca o tom base no array cromático [+-semitons % 12], preservando menor/maior
-     - transposeChord(acorde, semitons): extrai a raiz do acorde (ex: "C#" de "C#m7"), translada no array cromático, mantém o modificador ("m7")
-     - transposeContent(texto, semitons): para texto plano, divide em linhas > tokens, testa cada token contra o padrão /^[A-G][#b]?(m|dim|aug|°|+|[2-9]|1[13]|sus[24]?|add[249]?|maj[79]?|6|9|11|13)?(\/[A-G][#b]?)?$/ se casa → transpoe o token
-     - transposeContentHtml(html, semitons): para HTML, substitui <b>acorde</b> > transpõe o acorde dentro da tag
+5. Sistema de Imagens: [SistemaDeImagens]
+  As imagens no app são ARQUIVOS LOCais, armazenadas em `FileSystem.documentDirectory + "images/"`.
+  Elas NÃO são incluídas no compartilhamento/download — servem apenas como complemento visual local.
+
+  ### Fluxo de Salvamento:
+  1. Usuário seleciona imagem da galeria via `ImagePicker.launchImageLibraryAsync({ legacy: true })`
+  2. No `handleSave` de `CreateTab`, chama `saveImage(cifraId, sourceUri)` em `cifraStorage.ts`
+  3. `saveImage` copia o arquivo da URI da galeria para `images/{cifraId}.jpg`
+  4. O caminho resultante (ex: `file:///data/.../images/abc-123.jpg`) é salvo no campo `CifraData.imageUri`
+  5. O JSON `cifras.json` guarda apenas essa string de caminho, não o binário
+
+  ### Exibição:
+  - **CardSofrasComponent:** `<Image>` de 40×40 como thumbnail, posicionada à esquerda do título
+  - **MagicSofrasView / MagicPlaySofras:** Usa `Image.getSize()` para obter dimensões originais. Exibe a imagem com largura máxima = tela (menos padding), altura proporcional. Aplica `borderRadius.md` e fundo `surfaceLight` enquanto carrega.
+  - **CreateSofrasComponent:** Preview no formulário com botão X sobreposto para remover
+
+  ### Limpeza automática:
+  - `removeCifra(id)` chama `deleteImage(id)` → deleta `images/{id}.jpg`
+  - `updateCifra(cifra)` compara `old.imageUri` com o novo; se mudou, deleta a imagem antiga
+  - `deleteImage` verifica se o arquivo existe antes de tentar deletar (evita erros)
+
+  ### Compartilhamento:
+  - Cifras com `imageUri` são **excluídas** do payload (`box` + `cifras` IDs)
+  - `shareGroup.ts` separa `idsComImagem` (excluídas) e `idsSemImagem` (enviadas)
+  - Retorna `hasImages` + `excludedCount` para o frontend
+  - `GroupSofras.tsx` exibe Alert com a quantidade exata de cifras excluídas
+
+  ### Download:
+  - A API de download (`GET /api/shared/{id}`) não possui campo de imagem
+  - Cifras baixadas vêm SEM `imageUri` — não há suporte a download de imagens
+
+6. TomTranspose: [MecanimosDeTom]
+   Preferência de notação: sustenidos (#) são preservados. As únicas exceções são D# → Eb e A# → Bb (convertidas para bemóis).
+
+   1. Array cromático: `["A", "A#", "B", "C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#"]`
+      - Notas com sustenido: A#, C#, D#(vira Eb), F#, G#
+      - NOTE_ALIASES converte flats de entrada para o equivalente: Bb→A#, Db→C#, Eb←(D#), Gb→F#, Ab→G#
+
+   2. ClassificadorDeTom // TypeTom
+     - Veja se a segunda/teceira letra do tom é um 'm'
+     - caso seja é menor. 'Am' -> menor, 'Dm' -> menor, A#m  -> menor, D# -> maior
+   
+   3. IndexClassification // TomIndex
+     A - G# (Sendo 0, 11) // os index [A, A#, B, C, C#, D, Eb, E, F, F#, G, G#]
+     Também deve funcionar para tons menores. Entrada em bemol é normalizada via NOTE_ALIASES.
+   
+   4. ChordTransposeAlgorithm // Transposição
+      - transposeTom(tom, semitons): desloca o tom base no array cromático [+-semitons % 12], preservando menor/maior
+      - transposeChord(acorde, semitons): extrai a raiz do acorde (ex: "C#" de "C#m7"), translada no array cromático, mantém o modificador ("m7")
+      - transposeContent(texto, semitons): para texto plano, divide em linhas > tokens, testa cada token contra o padrão /^[A-G][#b]?(m|dim|aug|°|+|[2-9]|1[13]|sus[24]?|add[249]?|maj[79]?|6|9|11|13)?(\/[A-G][#b]?)?$/ se casa → transpoe o token
+      - transposeContentHtml(html, semitons): para HTML, substitui <b>acorde</b> > transpõe o acorde dentro da tag
 ---

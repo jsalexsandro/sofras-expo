@@ -11,12 +11,22 @@ export interface ShareGroupResponse {
 
 export async function shareGroup(
   groupUuid: string
-): Promise<ShareGroupResponse> {
+): Promise<{ response: ShareGroupResponse; hasImages: boolean; excludedCount: number }> {
   const [groups, cifras] = await Promise.all([loadGroups(), loadCifras()]);
   const group = groups.find((g) => g.groupUuid === groupUuid);
   if (!group) throw new Error("Pasta não encontrada");
 
-  const box = group.cifras
+  const idsComImagem = group.cifras.filter((id) => {
+    const c = cifras.find((c) => c.id === id);
+    return !!c?.imageUri;
+  });
+
+  const idsSemImagem = group.cifras.filter((id) => {
+    const c = cifras.find((c) => c.id === id);
+    return !c?.imageUri;
+  });
+
+  const box = idsSemImagem
     .map((id) => cifras.find((c) => c.id === id))
     .filter(Boolean)
     .map((c) => ({
@@ -24,20 +34,22 @@ export async function shareGroup(
       title: c!.title,
       tom: c!.tom,
       content: c!.content,
-      contentHtml: c!.contentHtml ?? "",
+      contentHtml: c!.contentHtml || undefined,
       tomIndex: c!.tomIndex ?? 0,
       tomType: c!.tomType ?? "maior",
     }));
+
+  const hasImages = idsComImagem.length > 0;
 
   const res = await axios.post<ShareGroupResponse>(
     `${API_BASE}/api/save-group`,
     {
       groupUuid: group.groupUuid,
       title: group.title,
-      cifras: group.cifras,
+      cifras: idsSemImagem,
       box,
     }
   );
 
-  return res.data;
+  return { response: res.data, hasImages, excludedCount: idsComImagem.length };
 }

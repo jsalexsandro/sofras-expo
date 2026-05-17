@@ -1,6 +1,8 @@
-import { useState } from "react";
-import { View, Text, Modal, ScrollView, Pressable, StyleSheet } from "react-native";
+import { useState, useEffect, useRef } from "react";
+import { View, Text, Modal, ScrollView, Pressable, Image, StyleSheet, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { GestureDetector, Gesture, GestureHandlerRootView } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import HtmlCifra from "./HtmlCifra";
 import { transposeTom, transposeContent, transposeContentHtml, classifyTom } from "@/services/tomTranspose";
@@ -13,6 +15,7 @@ interface MagicSofrasViewProps {
   tom: string;
   content: string;
   contentHtml?: string;
+  imageUri?: string;
   tomIndex?: number;
   onClose: () => void;
   onUpdateCifra?: (cifra: CifraData) => void;
@@ -25,11 +28,29 @@ export default function MagicSofrasView({
   tom,
   content,
   contentHtml,
+  imageUri,
   tomIndex,
   onClose,
   onUpdateCifra,
 }: MagicSofrasViewProps) {
   const [scale, setScale] = useState(1);
+  const savedPinchScale = useRef(1);
+  const [imgSize, setImgSize] = useState<{ width: number; height: number } | null>(null);
+  const { width: screenWidth } = useWindowDimensions();
+  const scaledFontSize = Math.round(fonts.size.md * scale);
+  const scaledLineHeight = Math.round(scaledFontSize * 1.5);
+
+  useEffect(() => {
+    if (imageUri) {
+      Image.getSize(imageUri, (w, h) => setImgSize({ width: w, height: h }));
+    } else {
+      setImgSize(null);
+    }
+  }, [imageUri]);
+
+  const imageDisplay = imgSize
+    ? { width: Math.min(imgSize.width, screenWidth - spacing.md * 2) * scale, height: (Math.min(imgSize.width, screenWidth - spacing.md * 2) / imgSize.width) * imgSize.height * scale }
+    : null;
 
   const handleTranspose = (direction: 1 | -1) => {
     if (!onUpdateCifra) return;
@@ -45,6 +66,7 @@ export default function MagicSofrasView({
       tom: newTom,
       content: newContent,
       contentHtml: newContentHtml,
+      imageUri,
       tomIndex: newTomIndex,
       tomType: classifyTom(newTom),
     });
@@ -53,9 +75,18 @@ export default function MagicSofrasView({
   const zoomIn = () => setScale((s) => Math.min(3, +(s * 1.25).toFixed(2)));
   const zoomOut = () => setScale((s) => Math.max(0.5, +(s / 1.25).toFixed(2)));
 
+  const pinchGesture = Gesture.Pinch()
+    .onStart(() => {
+      savedPinchScale.current = scale;
+    })
+    .onUpdate((e) => {
+      const s = Math.min(3, Math.max(0.5, +(savedPinchScale.current * e.scale).toFixed(2)));
+      runOnJS(setScale)(s);
+    });
+
   return (
     <Modal visible={visible} animationType="none" onRequestClose={onClose}>
-      <View style={styles.container}>
+      <GestureHandlerRootView style={styles.container}>
         <View style={styles.header}>
           <View style={styles.headerTop}>
             <Text style={styles.title}>{title}</Text>
@@ -88,19 +119,27 @@ export default function MagicSofrasView({
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
         >
-          <View style={{ transform: [{ scale }], alignSelf: "flex-start" }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
-              {contentHtml ? (
-                <HtmlCifra html={contentHtml} />
-              ) : (
-                <Text style={styles.content} selectable>
-                  {content}
-                </Text>
+          <GestureDetector gesture={pinchGesture}>
+            <View>
+              {imageUri && imageDisplay && (
+                <Image
+                  source={{ uri: imageUri }}
+                  style={[styles.displayImage, { width: imageDisplay.width, height: imageDisplay.height }]}
+                />
               )}
-            </ScrollView>
-          </View>
+              <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
+                {contentHtml ? (
+                  <HtmlCifra html={contentHtml} fontSize={scaledFontSize} />
+                ) : (
+                  <Text style={[styles.content, { fontSize: scaledFontSize, lineHeight: scaledLineHeight }]} selectable>
+                    {content}
+                  </Text>
+                )}
+              </ScrollView>
+            </View>
+          </GestureDetector>
         </ScrollView>
-      </View>
+      </GestureHandlerRootView>
     </Modal>
   );
 }
@@ -191,10 +230,13 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     paddingBottom: spacing.xxl,
   },
+  displayImage: {
+    borderRadius: borderRadius.md,
+    marginBottom: spacing.md,
+    backgroundColor: colors.surfaceLight,
+  },
   content: {
-    fontSize: fonts.size.md,
     color: colors.text,
-    lineHeight: 24,
     fontFamily: "monospace",
   },
 });
