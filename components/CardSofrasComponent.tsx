@@ -12,10 +12,14 @@ export interface CardSofrasComponentProps {
   onDelete?: (id: string) => void;
   onEdit?: (id: string) => void;
   onAddToGroup?: (id: string) => void;
+  modo?: "natural" | "pasta";
+  groupUuid?: string;
+  onRemoveFromGroup?: (cifraId: string, groupUuid: string) => void;
 }
 
-export default function CardSofrasComponent({ id, title, tom, onPress, onDelete, onEdit, onAddToGroup }: CardSofrasComponentProps) {
+export default function CardSofrasComponent({ id, title, tom, onPress, onDelete, onEdit, onAddToGroup, modo, groupUuid, onRemoveFromGroup }: CardSofrasComponentProps) {
   const [menuVisible, setMenuVisible] = useState(false);
+  const isPasta = modo === "pasta";
 
   return (
     <View style={styles.card}>
@@ -30,21 +34,31 @@ export default function CardSofrasComponent({ id, title, tom, onPress, onDelete,
       <DropdownMenu
         visible={menuVisible}
         onClose={() => setMenuVisible(false)}
-        items={[
-          {
-            label: "Adicionar cifra a pasta",
-            onPress: () => onAddToGroup?.(id),
-          },
-          {
-            label: "Editar cifra",
-            onPress: () => onEdit?.(id),
-          },
-          {
-            label: "Deletar cifra",
-            destructive: true,
-            onPress: () => onDelete?.(id),
-          },
-        ]}
+        items={
+          isPasta
+            ? [
+                {
+                  label: "Remover cifra da pasta",
+                  destructive: true,
+                  onPress: () => onRemoveFromGroup?.(id, groupUuid ?? ""),
+                },
+              ]
+            : [
+                {
+                  label: "Adicionar cifra a pasta",
+                  onPress: () => onAddToGroup?.(id),
+                },
+                {
+                  label: "Editar cifra",
+                  onPress: () => onEdit?.(id),
+                },
+                {
+                  label: "Deletar cifra",
+                  destructive: true,
+                  onPress: () => onDelete?.(id),
+                },
+              ]
+        }
       />
     </View>
   );

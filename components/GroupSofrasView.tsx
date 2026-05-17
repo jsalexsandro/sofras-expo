@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import CardSofrasComponent from "./CardSofrasComponent";
 import MagicSofrasView from "./MagicSofrasView";
+import MagicPlaySofras from "./MagicPlaySofras";
 import {
   loadGroups,
   loadCifras,
@@ -37,6 +38,7 @@ export default function GroupSofrasView({
   const [viewCifra, setViewCifra] = useState<CifraData | null>(null);
   const [isReordering, setIsReordering] = useState(false);
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
+  const [playVisible, setPlayVisible] = useState(false);
 
   useEffect(() => {
     if (!visible || !groupUuid) return;
@@ -69,6 +71,22 @@ export default function GroupSofrasView({
       }
     },
     [group]
+  );
+
+  const handleRemoveFromGroup = useCallback(
+    async (cifraId: string, gUuid: string) => {
+      const groups = await loadGroups();
+      const found = groups.find((g) => g.groupUuid === gUuid);
+      if (found) {
+        const updated: GroupCifraData = {
+          ...found,
+          cifras: found.cifras.filter((id) => id !== cifraId),
+        };
+        setGroup(updated);
+        await saveGroup(updated);
+      }
+    },
+    []
   );
 
   const handleUpdateCifra = useCallback(async (updated: CifraData) => {
@@ -143,9 +161,14 @@ export default function GroupSofrasView({
                   </Pressable>
                 </>
               ) : (
-                <Pressable style={styles.reorderBtn} onPress={toggleReordering}>
-                  <Ionicons name="pencil" size={20} color={colors.textSecondary} />
-                </Pressable>
+                <>
+                  <Pressable style={styles.reorderBtn} onPress={() => setPlayVisible(true)}>
+                    <Ionicons name="play" size={20} color={colors.primary} />
+                  </Pressable>
+                  <Pressable style={styles.reorderBtn} onPress={toggleReordering}>
+                    <Ionicons name="pencil" size={20} color={colors.textSecondary} />
+                  </Pressable>
+                </>
               )}
               <Pressable style={styles.closeButton} onPress={onClose}>
                 <Ionicons name="close" size={24} color={colors.textSecondary} />
@@ -202,6 +225,9 @@ export default function GroupSofrasView({
                     content={item.content}
                     onPress={handleOpenView}
                     onDelete={handleDeleteCifra}
+                    modo="pasta"
+                    groupUuid={groupUuid}
+                    onRemoveFromGroup={handleRemoveFromGroup}
                   />
                 </View>
               </View>
@@ -220,6 +246,12 @@ export default function GroupSofrasView({
         tomIndex={viewCifra?.tomIndex}
         onClose={() => setViewCifra(null)}
         onUpdateCifra={handleUpdateCifra}
+      />
+
+      <MagicPlaySofras
+        visible={playVisible}
+        cifras={groupCifras}
+        onClose={() => setPlayVisible(false)}
       />
     </>
   );

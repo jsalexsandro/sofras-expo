@@ -18,6 +18,7 @@ export interface ImportedCifra {
   tom: string;
   tomIndex: number | null;
   tomType: string | null;
+  url: string;
 }
 
 interface ImportOutherSiteCifraProps {
@@ -49,6 +50,7 @@ export default function ImportOutherSiteCifra({
         tom: data.tom,
         tomIndex: data.tom_index,
         tomType: data.tom_type,
+        url: url.trim(),
       });
       setUrl("");
       onClose();

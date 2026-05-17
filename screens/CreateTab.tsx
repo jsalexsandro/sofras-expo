@@ -67,9 +67,9 @@ export default function CreateTab() {
     }
   }, [cifras]);
 
-  const handleSave = useCallback(async (title: string, tom: string, content: string, contentHtml?: string, id?: string, tomIndex?: number, tomType?: string) => {
+  const handleSave = useCallback(async (title: string, tom: string, content: string, contentHtml?: string, id?: string, tomIndex?: number, tomType?: string, isImported?: boolean, urlImported?: string) => {
     if (id) {
-      const updated: CifraData = { id, title, tom, tomIndex, tomType: tomType as "maior" | "menor" | undefined, content, contentHtml };
+      const updated: CifraData = { id, title, tom, tomIndex, tomType: tomType as "maior" | "menor" | undefined, content, contentHtml, isImported, urlImported };
       setCifras((prev) => prev.map((c) => (c.id === id ? updated : c)));
       await updateCifra(updated);
     } else {
@@ -81,6 +81,8 @@ export default function CreateTab() {
         tomType: (tomType ?? classifyTom(tom)) as "maior" | "menor",
         content,
         contentHtml,
+        isImported,
+        urlImported,
       };
       setCifras((prev) => [newCifra, ...prev]);
       await saveCifra(newCifra);

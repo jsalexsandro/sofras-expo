@@ -47,6 +47,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     lineHeight: 24,
     fontFamily: "monospace",
+    flexWrap: "nowrap",
   },
   chord: {
     color: colors.primary,

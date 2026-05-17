@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Text, View, Pressable, StyleSheet } from "react-native";
+import { Text, View, Pressable, StyleSheet, Share, Alert } from "react-native";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
 import GroupSofrasConfig from "./GroupSofrasConfig";
 import DropdownMenu from "./DropdownMenu";
+import { shareGroup } from "@/services/shareGroup";
 
 interface GroupSofrasProps {
   title: string;
@@ -14,6 +15,24 @@ interface GroupSofrasProps {
 
 export default function GroupSofras({ title, subtitle, groupUuid, onPress, onDelete }: GroupSofrasProps) {
   const [menuVisible, setMenuVisible] = useState(false);
+  const [sharing, setSharing] = useState(false);
+
+  const handleShare = async () => {
+    setSharing(true);
+    try {
+      const data = await shareGroup(groupUuid);
+      const fullUrl = `https://sofras-api-next.vercel.app${data.sharedLink}`;
+      await Share.share({
+        message: fullUrl,
+        title: `Compartilhar pasta: ${title}`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao compartilhar pasta";
+      Alert.alert("Erro", msg);
+    } finally {
+      setSharing(false);
+    }
+  };
 
   return (
     <View style={styles.card}>
@@ -27,6 +46,10 @@ export default function GroupSofras({ title, subtitle, groupUuid, onPress, onDel
         visible={menuVisible}
         onClose={() => setMenuVisible(false)}
         items={[
+          {
+            label: sharing ? "Compartilhando..." : "Compartilhar pasta",
+            onPress: handleShare,
+          },
           {
             label: "Excluir pasta",
             destructive: true,

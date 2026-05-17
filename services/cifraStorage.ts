@@ -9,6 +9,8 @@ export interface CifraData {
   tomType?: "maior" | "menor";
   content: string;
   contentHtml?: string;
+  isImported?: boolean;
+  urlImported?: string;
 }
 
 const isWeb = Platform.OS === "web";
@@ -120,4 +122,15 @@ export async function removeGroup(groupUuid: string): Promise<void> {
   const groups = await readGroups();
   const filtered = groups.filter((g) => g.groupUuid !== groupUuid);
   await writeGroups(filtered);
+}
+
+export async function upsertCifra(cifra: CifraData): Promise<void> {
+  const cifras = await readCifras();
+  const index = cifras.findIndex((c) => c.id === cifra.id);
+  if (index !== -1) {
+    cifras[index] = cifra;
+  } else {
+    cifras.unshift(cifra);
+  }
+  await writeCifras(cifras);
 }

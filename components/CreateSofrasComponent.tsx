@@ -19,7 +19,7 @@ import { type CifraData } from "@/services/cifraStorage";
 interface CreateSofrasComponentProps {
   visible: boolean;
   onClose: () => void;
-  onSave: (title: string, tom: string, content: string, contentHtml?: string, id?: string, tomIndex?: number, tomType?: string) => void;
+  onSave: (title: string, tom: string, content: string, contentHtml?: string, id?: string, tomIndex?: number, tomType?: string, isImported?: boolean, urlImported?: string) => void;
   editData?: CifraData;
 }
 
@@ -36,6 +36,8 @@ export default function CreateSofrasComponent({
   const [contentHtml, setContentHtml] = useState("");
   const [tomIndex, setTomIndex] = useState<number | null>(null);
   const [tomType, setTomType] = useState<string | null>(null);
+  const [isImported, setIsImported] = useState(false);
+  const [urlImported, setUrlImported] = useState("");
   const [importModalVisible, setImportModalVisible] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
 
@@ -47,6 +49,8 @@ export default function CreateSofrasComponent({
       setContentHtml(editData.contentHtml ?? "");
       setTomIndex(editData.tomIndex ?? null);
       setTomType(editData.tomType ?? null);
+      setIsImported(editData.isImported ?? false);
+      setUrlImported(editData.urlImported ?? "");
     } else if (!visible) {
       setTitle("");
       setTom("");
@@ -54,18 +58,22 @@ export default function CreateSofrasComponent({
       setContentHtml("");
       setTomIndex(null);
       setTomType(null);
+      setIsImported(false);
+      setUrlImported("");
     }
   }, [visible, editData]);
 
   const handleSave = () => {
     if (!title.trim()) return;
-    onSave(title.trim(), tom.trim(), content.trim(), contentHtml || undefined, editData?.id, tomIndex ?? undefined, tomType ?? undefined);
+    onSave(title.trim(), tom.trim(), content.trim(), contentHtml || undefined, editData?.id, tomIndex ?? undefined, tomType ?? undefined, isImported || undefined, urlImported || undefined);
     setTitle("");
     setTom("");
     setContent("");
     setContentHtml("");
     setTomIndex(null);
     setTomType(null);
+    setIsImported(false);
+    setUrlImported("");
     onClose();
   };
 
@@ -76,6 +84,8 @@ export default function CreateSofrasComponent({
     setContentHtml("");
     setTomIndex(null);
     setTomType(null);
+    setIsImported(false);
+    setUrlImported("");
     onClose();
   };
 
@@ -86,6 +96,8 @@ export default function CreateSofrasComponent({
     setContentHtml(data.cifraHtml);
     setTomIndex(data.tomIndex);
     setTomType(data.tomType);
+    setIsImported(true);
+    setUrlImported(data.url);
   };
 
   return (

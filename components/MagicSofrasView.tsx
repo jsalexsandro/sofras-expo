@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { View, Text, Modal, ScrollView, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, spacing, borderRadius } from "@/constants/theme";
@@ -30,8 +30,6 @@ export default function MagicSofrasView({
   onUpdateCifra,
 }: MagicSofrasViewProps) {
   const [scale, setScale] = useState(1);
-  const [scrollEnabled, setScrollEnabled] = useState(true);
-  const pinchRef = useRef({ baseScale: 1, lastDist: 0 });
 
   const handleTranspose = (direction: 1 | -1) => {
     if (!onUpdateCifra) return;
@@ -52,43 +50,20 @@ export default function MagicSofrasView({
     });
   };
 
-  const handleTouchStart = (e: any) => {
-    const touches = e.nativeEvent.touches;
-    if (touches && touches.length === 2) {
-      const dx = touches[0].pageX - touches[1].pageX;
-      const dy = touches[0].pageY - touches[1].pageY;
-      pinchRef.current = {
-        baseScale: scale,
-        lastDist: Math.sqrt(dx * dx + dy * dy),
-      };
-      setScrollEnabled(false);
-    }
-  };
-
-  const handleTouchMove = (e: any) => {
-    const touches = e.nativeEvent.touches;
-    if (touches && touches.length === 2 && pinchRef.current.lastDist > 0) {
-      const dx = touches[0].pageX - touches[1].pageX;
-      const dy = touches[0].pageY - touches[1].pageY;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const s = pinchRef.current.baseScale * (dist / pinchRef.current.lastDist);
-      setScale(Math.max(0.5, Math.min(3, s)));
-    }
-  };
-
-  const handleTouchEnd = () => {
-    pinchRef.current.lastDist = 0;
-    setScrollEnabled(true);
-  };
+  const zoomIn = () => setScale((s) => Math.min(3, +(s * 1.25).toFixed(2)));
+  const zoomOut = () => setScale((s) => Math.max(0.5, +(s / 1.25).toFixed(2)));
 
   return (
     <Modal visible={visible} animationType="none" onRequestClose={onClose}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <View style={styles.headerInfo}>
+          <View style={styles.headerTop}>
             <Text style={styles.title}>{title}</Text>
+            <Pressable style={styles.closeButton} onPress={onClose}>
+              <Ionicons name="close" size={24} color={colors.textSecondary} />
+            </Pressable>
           </View>
-          <View style={styles.headerRight}>
+          <View style={styles.headerControls}>
             <View style={styles.transposeGroup}>
               <Pressable style={styles.transposeBtn} onPress={() => handleTranspose(-1)}>
                 <Ionicons name="remove" size={18} color={colors.text} />
@@ -98,27 +73,31 @@ export default function MagicSofrasView({
                 <Ionicons name="add" size={18} color={colors.text} />
               </Pressable>
             </View>
-            <Pressable style={styles.closeButton} onPress={onClose}>
-              <Ionicons name="close" size={24} color={colors.textSecondary} />
-            </Pressable>
+            <View style={styles.zoomGroup}>
+              <Pressable style={styles.zoomBtn} onPress={zoomOut}>
+                <Ionicons name="text" size={14} color={colors.text} />
+              </Pressable>
+              <Text style={styles.zoomLabel}>{Math.round(scale * 100)}%</Text>
+              <Pressable style={styles.zoomBtn} onPress={zoomIn}>
+                <Ionicons name="text" size={18} color={colors.text} />
+              </Pressable>
+            </View>
           </View>
         </View>
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
-          scrollEnabled={scrollEnabled}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onTouchEnd={handleTouchEnd}
         >
-          <View style={{ transform: [{ scale }] }}>
-            {contentHtml ? (
-              <HtmlCifra html={contentHtml} />
-            ) : (
-              <Text style={styles.content} selectable>
-                {content}
-              </Text>
-            )}
+          <View style={{ transform: [{ scale }], alignSelf: "flex-start" }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator nestedScrollEnabled>
+              {contentHtml ? (
+                <HtmlCifra html={contentHtml} />
+              ) : (
+                <Text style={styles.content} selectable>
+                  {content}
+                </Text>
+              )}
+            </ScrollView>
           </View>
         </ScrollView>
       </View>
@@ -132,24 +111,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bg,
   },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     paddingTop: spacing.xxl,
-    paddingBottom: spacing.md,
+    paddingBottom: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     backgroundColor: colors.surface,
   },
-  headerInfo: {
-    flex: 1,
-    marginRight: spacing.sm,
-  },
-  headerRight: {
+  headerTop: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.sm,
+    justifyContent: "space-between",
+    marginBottom: spacing.sm,
+  },
+  headerControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
   },
   title: {
     fontSize: fonts.size.xl,
@@ -165,17 +143,39 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   transposeBtn: {
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     justifyContent: "center",
     alignItems: "center",
   },
   transposeLabel: {
-    fontSize: fonts.size.sm,
+    fontSize: fonts.size.xs,
     fontWeight: fonts.weight.bold,
     color: colors.primary,
-    paddingHorizontal: spacing.xs,
-    minWidth: 36,
+    paddingHorizontal: 4,
+    minWidth: 32,
+    textAlign: "center",
+  },
+  zoomGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surfaceLight,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  zoomBtn: {
+    width: 28,
+    height: 28,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  zoomLabel: {
+    fontSize: 10,
+    fontWeight: fonts.weight.bold,
+    color: colors.text,
+    paddingHorizontal: 4,
+    minWidth: 34,
     textAlign: "center",
   },
   closeButton: {

@@ -2,12 +2,11 @@ import { View, Text, Pressable, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts, navbar } from "@/constants/theme";
 
-export type NavItem = "home" | "create" | "settings";
+export type NavItem = "home" | "create";
 
 const items: { key: NavItem; label: string; icon: keyof typeof Ionicons.glyphMap; iconFilled: keyof typeof Ionicons.glyphMap }[] = [
   { key: "home", label: "Home", icon: "home-outline", iconFilled: "home" },
   { key: "create", label: "Criar", icon: "add-circle-outline", iconFilled: "add-circle" },
-  { key: "settings", label: "Config", icon: "settings-outline", iconFilled: "settings" },
 ];
 
 interface NavbarProps {

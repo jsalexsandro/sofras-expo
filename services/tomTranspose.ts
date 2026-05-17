@@ -37,26 +37,39 @@ export function transposeTom(tom: string, semitones: number): string {
   return isMinor ? CHROMATIC[newIdx] + "m" : CHROMATIC[newIdx];
 }
 
-function parseChord(chord: string): { root: string; modifier: string } {
+function transposeNote(note: string, semitones: number): string {
+  const normalized = NOTE_ALIASES[note] ?? note;
+  const idx = CHROMATIC.indexOf(normalized);
+  if (idx === -1) return note;
+  const newIdx = ((idx + semitones) % 12 + 12) % 12;
+  return CHROMATIC[newIdx];
+}
+
+function parseChord(chord: string): { root: string; modifier: string; bass: string } {
   const trimmed = chord.trim();
-  if (trimmed.length >= 2 && /^[A-G][#b]$/.test(trimmed.slice(0, 2))) {
-    return { root: trimmed.slice(0, 2), modifier: trimmed.slice(2) };
+  const slashIdx = trimmed.lastIndexOf("/");
+  let bass = "";
+  let main = trimmed;
+  if (slashIdx > 0) {
+    bass = trimmed.slice(slashIdx + 1);
+    main = trimmed.slice(0, slashIdx);
   }
-  if (/^[A-G]$/.test(trimmed[0])) {
-    return { root: trimmed[0], modifier: trimmed.slice(1) };
+  if (main.length >= 2 && /^[A-G][#b]$/.test(main.slice(0, 2))) {
+    return { root: main.slice(0, 2), modifier: main.slice(2), bass };
   }
-  return { root: trimmed, modifier: "" };
+  if (/^[A-G]$/.test(main[0])) {
+    return { root: main[0], modifier: main.slice(1), bass };
+  }
+  return { root: main, modifier: "", bass };
 }
 
 export function transposeChord(chord: string, semitones: number): string {
   const trimmed = chord.trim();
   if (!trimmed) return chord;
-  const { root, modifier } = parseChord(trimmed);
-  const normalized = NOTE_ALIASES[root] ?? root;
-  const idx = CHROMATIC.indexOf(normalized);
-  if (idx === -1) return chord;
-  const newIdx = ((idx + semitones) % 12 + 12) % 12;
-  return CHROMATIC[newIdx] + modifier;
+  const { root, modifier, bass } = parseChord(trimmed);
+  const newRoot = transposeNote(root, semitones);
+  const newBass = bass ? "/" + transposeNote(bass, semitones) : "";
+  return newRoot + modifier + newBass;
 }
 
 const CHORD_TOKEN = /^[A-G][#b]?(m|dim|aug|°|\+|[2-9]|1[13]|sus[24]?|add[249]?|maj[79]?|6|9|11|13)?(\/[A-G][#b]?)?$/;
